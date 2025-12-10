@@ -52,29 +52,26 @@ jobs:
           if [ -z "$OUTDIR" ]; then
             echo "No Release output folder found" && exit 1
           fi
-          INNER=$(find "$OUTDIR" -mindepth 1 -maxdepth 1 -type d -name "$MOD_NAME" | head -n 1)
-          if [ -z "$INNER" ]; then
-            echo "No inner folder named $MOD_NAME found in $OUTDIR" && exit 1
-          fi
+          INNER=$(find "$OUTDIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)
           TARGET="package/SPT/user/mods/$AUTHOR-$MOD_NAME"
           echo "Packaging mod into $TARGET"
           mkdir -p "$TARGET"
           rsync -av \
-          --exclude "*$MOD_NAME.deps.json" \
-          --exclude "*$MOD_NAME.pdb" \
-          --exclude "*$MOD_NAME.staticwebassets.endpoints.json" \
-          "$INNER"/ "$TARGET/"
-
-      - name: Optionally include bundles folder
-        run: |
-          BUNDLES_DIR=$(find . -type d -name bundles | head -n 1)
-          BUNDLES_JSON=$(find . -type f -name bundles.json | head -n 1)
+            --exclude "*$MOD_NAME.deps.json" \
+            --exclude "*$MOD_NAME.pdb" \
+            --exclude "*$MOD_NAME.staticwebassets.endpoints.json" \
+            "$INNER"/ "$TARGET/"
+          BUNDLES_DIR=$(find . -type d -name "bundles" | head -n 1)
+          BUNDLES_JSON=$(find . -type f -name "bundles.json" | head -n 1)
           if [ -n "$BUNDLES_DIR" ] && [ -n "$BUNDLES_JSON" ]; then
-            echo "Found both bundles/ and bundles.json — including them in package"
-            cp -r "$BUNDLES_DIR" package/
-            cp "$BUNDLES_JSON" package/
-          else
-            echo "Skipping: bundles/ and bundles.json must both exist"
+            echo "Found bundles/ and bundles.json, adding to package"
+            rsync -av "$BUNDLES_DIR"/ "$TARGET/bundles/"
+            rsync -av "$BUNDLES_JSON" "$TARGET/"
+          fi
+          DB_DIR=$(find . -type d -name "db" | head -n 1)
+          if [ -n "$DB_DIR" ]; then
+            echo "Found db/, adding to package"
+            rsync -av "$DB_DIR"/ "$TARGET/db/"
           fi
 
       - name: Zip mod folder
